@@ -795,14 +795,52 @@
         } catch (e) {}
 
         function buildTrack() {
-            trackPath = [];
+            // Titik kawalan bentuk litar AWS DeepRacer (re:Invent style)
+            const ctrl = [
+                { x: 0.24, y: 0.78 }, // Mula / lurus bawah kiri
+                { x: 0.52, y: 0.78 }, // Lurus bawah tengah
+                { x: 0.78, y: 0.78 }, // Lurus bawah kanan
+                { x: 0.87, y: 0.72 }, // Masuk hairpin kanan
+                { x: 0.87, y: 0.58 }, // Puncak hairpin kanan
+                { x: 0.78, y: 0.50 }, // Keluar hairpin kanan
+                { x: 0.62, y: 0.49 }, // Lurus kecil tengah
+                { x: 0.50, y: 0.46 }, // Mula selekoh S ke atas
+                { x: 0.44, y: 0.36 }, // Tengah naik
+                { x: 0.38, y: 0.23 }, // Masuk selekoh atas kiri
+                { x: 0.26, y: 0.19 }, // Lurus pendek atas
+                { x: 0.15, y: 0.24 }, // Selekoh tajam atas kiri
+                { x: 0.13, y: 0.42 }, // Turun sisi kiri
+                { x: 0.16, y: 0.62 }, // Hampir selekoh bawah kiri
+                { x: 0.18, y: 0.74 }  // Masuk semula lurus bawah
+            ];
+
+            // Interpolasi Catmull-Rom supaya litar licin dan sekata
+            const n = ctrl.length;
+            const raw = [];
             for (let i = 0; i < TRACK_POINTS; i++) {
-                const t = (i / TRACK_POINTS) * Math.PI * 2;
-                const x = 0.5 + 0.36 * Math.cos(t) + 0.03 * Math.sin(3 * t);
-                const y = 0.5 + 0.31 * Math.sin(t) - 0.03 * Math.cos(2 * t);
-                const isCorner = Math.abs(Math.cos(t)) > 0.68;
-                trackPath.push({ x, y, isCorner });
+                const u = (i / TRACK_POINTS) * n;
+                const idx = Math.floor(u) % n;
+                const t = u - Math.floor(u);
+                const p0 = ctrl[(idx - 1 + n) % n];
+                const p1 = ctrl[idx];
+                const p2 = ctrl[(idx + 1) % n];
+                const p3 = ctrl[(idx + 2) % n];
+                const t2 = t * t, t3 = t2 * t;
+                const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+                const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+                raw.push({ x, y });
             }
+
+            // Kesan zon selekoh secara automatik berdasarkan perubahan sudut
+            trackPath = raw.map((pt, i) => {
+                const prev = raw[(i - 4 + TRACK_POINTS) % TRACK_POINTS];
+                const next = raw[(i + 4) % TRACK_POINTS];
+                const a1 = Math.atan2(pt.y - prev.y, pt.x - prev.x);
+                const a2 = Math.atan2(next.y - pt.y, next.x - pt.x);
+                let diff = Math.abs(a2 - a1);
+                if (diff > Math.PI) diff = 2 * Math.PI - diff;
+                return { x: pt.x, y: pt.y, isCorner: diff > 0.22 };
+            });
         }
         buildTrack();
 
