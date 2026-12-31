@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Garaj Kereta Sprint</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: light;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 55%, #f0fdf4 100%);
+            background-attachment: fixed;
+            color: #0f172a;
+            margin: 0;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .pastel-card {
+            background: #ffffff;
+            border: 2px solid #bae6fd;
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 24px -10px rgba(2, 132, 199, 0.14);
+        }
+        .pastel-btn {
+            background: #ffffff;
+            border: 2px solid #7dd3fc;
+            color: #0c4a6e;
+            font-weight: 700;
+            transition: all 0.15s ease;
+        }
+        .pastel-btn:hover {
+            background: #e0f2fe;
+            border-color: #38bdf8;
+        }
+        .pastel-btn-selected {
+            background: #e0f2fe;
+            border: 2px solid #0284c7;
+            color: #0c4a6e;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+        }
+        #chassis {
+            background: #dcfce7;
+            border: 3px dashed #34d399;
+            border-radius: 2rem;
+        }
+        .slot {
+            position: absolute;
+            background: #ffffff;
+            border: 2px dashed #38bdf8;
+            color: #0369a1;
+            border-radius: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .slot:hover {
+            background: #f0f9ff;
+            border-color: #0284c7;
+        }
+        .slot.full {
+            background: #bbf7d0;
+            border: 2px solid #16a34a;
+            color: #14532d;
+            border-style: solid;
+        }
+        .drag-item {
+            touch-action: none;
+            user-select: none;
+            cursor: grab;
+        }
+        .drag-item:active {
+            cursor: grabbing;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%, 75% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- ================= HEADER & LOBI RINGKAS ================= -->
+    <header class="bg-white/95 border-b-2 border-sky-200 shadow-sm sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Tajuk -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-sky-100 border-2 border-sky-300 flex items-center justify-center text-2xl shrink-0">
+                        🏎️
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
+                            Garaj Kereta Sprint
+                            <span class="text-sky-700">— RBT Tahun 6</span>
+                        </h1>
+                        <p class="text-xs font-medium text-emerald-700">
+                            Pastel Cerah • Bina • Sambung Wayar • Ukur Voltan • Strategi • Litar 2D
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Lobi Ringkas: Nama Kumpulan + Kod Bilik -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="inputTeam" type="text" maxlength="20" value="Kumpulan Alpha" placeholder="Nama Kumpulan"
+                        aria-label="Nama Kumpulan"
+                        class="px-3 py-1.5 rounded-xl bg-sky-50 border-2 border-sky-200 text-slate-900 placeholder-sky-400 text-sm font-semibold focus:outline-none focus:border-sky-400 w-36 sm:w-40">
+                    <input id="inputRoom" type="text" maxlength="8" placeholder="Kod Bilik"
+                        aria-label="Kod Bilik"
+                        class="px-3 py-1.5 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-900 placeholder-emerald-500 text-sm font-mono-tech font-bold uppercase focus:outline-none focus:border-emerald-400 w-28">
+                    <button type="button" onclick="hostRoom()"
+                        class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-bold transition">
+                        Host Bilik
+                    </button>
+                    <button type="button" onclick="joinRoom()"
+                        class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 text-xs font-bold transition">
+                        Sertai
+                    </button>
+                    <button type="button" onclick="setSoloMode()"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-200 text-sky-800 text-xs font-bold transition">
+                        Main Solo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Lobi & Bar Kemajuan -->
+            <div class="mt-2.5 pt-2.5 border-t border-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span id="lobbyStatus" class="text-xs font-bold text-sky-800 bg-sky-50 border border-sky-200 px-3 py-1 rounded-full self-start">
+                    Mod Aktif: Main Solo (Lokal)
+                </span>
+                <div class="flex items-center gap-3 flex-1 sm:max-w-xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 shrink-0">Kemajuan</span>
+                    <div class="flex-1 h-2.5 bg-sky-50 border border-sky-200 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 20%;"></div>
+                    </div>
+                    <span id="progressText" class="text-xs font-mono-tech font-bold text-emerald-800 shrink-0">1/5</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- Toast Notifikasi Cerah -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-white text-slate-900 px-4 py-3 rounded-2xl shadow-xl border-2 border-sky-300 text-sm font-semibold flex items-center gap-2.5">
+            <span id="toastIcon">💡</span>
+            <span id="toastMsg"></span>
+        </div>
+
+        <!-- Navigasi Langkah -->
+        <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <a href="#step-1" class="px-3 py-2 rounded-xl bg-white border-2 border-sky-200 text-xs font-bold text-sky-900 flex items-center justify-between hover:bg-sky-50 transition">
+                <span>1. Bina</span><span id="pill-1">○</span>
+            </a>
+            <a href="#step-2" class="px-3 py-2 rounded-xl bg-white border-2 border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between hover:bg-emerald-50 transition">
+                <span>2. Wayar</span><span id="pill-2">○</span>
+            </a>
+            <a href="#step-3" class="px-3 py-2 rounded-xl bg-white border-2 border-sky-200 text-xs font-bold text-sky-900 flex items-center justify-between hover:bg-sky-50 transition">
+                <span>3. Voltan</span><span id="pill-3">○</span>
+            </a>
+            <a href="#step-4" class="px-3 py-2 rounded-xl bg-white border-2 border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between hover:bg-emerald-50 transition">
+                <span>4. Strategi</span><span id="pill-4" class="text-emerald-600">●</span>
+            </a>
+            <a href="#step-5" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl bg-sky-100 border-2 border-sky-300 text-xs font-extrabold text-sky-900 flex items-center justify-between hover:bg-sky-200 transition">
+                <span>5. Litar AWS</span><span>🏁</span>
+            </a>
+        </nav>
+
+        <!-- ================= LANGKAH 1: BINA KERETA ================= -->
+        <section id="step-1" class="pastel-card p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-sky-800">Langkah 1: Bina Kereta (Pick-and-Place)</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">
+                        Seret komponen ke dalam slot yang betul pada kerangka kereta, atau tekan komponen kemudian tekan slotnya.
+                    </p>
+                </div>
+                <button type="button" onclick="resetBuild()"
+                    class="pastel-btn px-3.5 py-2 rounded-xl text-xs self-start sm:self-auto">
+                    ↺ Reset Binaan
+                </button>
+            </div>
+
+            <!-- Palet Komponen -->
+            <div id="partsPalette" class="flex flex-wrap gap-2 mb-4 min-h-[46px]"></div>
+
+            <!-- Kerangka Atas (Top-Down) Hijau Cair Pastel -->
+            <div id="chassis" class="relative h-64 sm:h-72 p-4 overflow-hidden">
+                <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 mb-2">
+                    BELAKANG &lt;- KERANGKA ATAS (TOP-DOWN) -&gt; HADAPAN
+                </div>
+                <div id="chassisSlots" class="relative w-full h-[85%]"></div>
+            </div>
+
+            <p id="msgBuild" role="status" class="mt-3 text-sm font-bold min-h-[1.5rem] text-slate-700"></p>
+        </section>
+
+        <!-- ================= LANGKAH 2: SAMBUNG WAYAR ================= -->
+        <section id="step-2" class="pastel-card p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-emerald-800">Langkah 2: Sambung Wayar</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">
+                        Tekan satu terminal, kemudian tekan pasangannya (Bateri + ↔ Papan VCC, Bateri − ↔ Papan GND, Output M1 ↔ Motor A, Output M2 ↔ Motor B).
+                    </p>
+                </div>
+                <button type="button" onclick="clearWires()"
+                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-800 text-xs font-bold self-start sm:self-auto transition">
+                    ✂ Cabut semua wayar
+                </button>
+            </div>
+
+            <div id="terminalsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4"></div>
+
+            <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 min-h-[54px]">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800 block mb-1.5">Senarai Wayar Disambung:</span>
+                <div id="wiresList" class="flex flex-wrap gap-2 text-xs font-mono-tech"></div>
+            </div>
+
+            <p id="msgWire" role="status" class="mt-3 text-sm font-bold min-h-[1.5rem]"></p>
+        </section>
+
+        <!-- ================= LANGKAH 3: UKUR VOLTAN BATERI ================= -->
+        <section id="step-3" class="pastel-card p-5 sm:p-6">
+            <h2 class="text-lg sm:text-xl font-extrabold text-sky-800">Langkah 3: Ukur Voltan Bateri</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">
+                Pilih pek bateri dan tekan <strong>"Sentuh probe"</strong> untuk membaca voltan pada multimeter simulasi.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                <!-- Pilihan Bateri -->
+                <div class="md:col-span-7 space-y-2.5">
+                    <button type="button" onclick="selectBattery(0)" id="bat-card-0" class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">Bateri A — Sederhana</p>
+                            <p class="text-xs text-slate-600">Seimbang &amp; stabil di selekoh</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-mono-tech font-bold">2.20 V</span>
+                    </button>
+                    <button type="button" onclick="selectBattery(1)" id="bat-card-1" class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">Bateri B — Tinggi</p>
+                            <p class="text-xs text-slate-600">Pecutan laju tetapi risiko terbabas lebih tinggi</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-900 text-xs font-mono-tech font-bold">3.00 V</span>
+                    </button>
+                    <button type="button" onclick="selectBattery(2)" id="bat-card-2" class="w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-sm text-slate-900">Bateri C — Rendah</p>
+                            <p class="text-xs text-slate-600">Perlahan tetapi cengkaman paling selamat</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-mono-tech font-bold">1.20 V</span>
+                    </button>
+                </div>
+
+                <!-- Multimeter Cerah Pastel -->
+                <div class="md:col-span-5 flex flex-col items-center">
+                    <div class="w-full max-w-xs bg-amber-100 border-2 border-amber-300 rounded-3xl p-4 shadow-sm">
+                        <div class="text-center text-[11px] font-extrabold uppercase tracking-widest text-amber-900 mb-2">Multimeter Digital (DC V)</div>
+                        <div class="bg-emerald-50 rounded-2xl p-4 border-2 border-emerald-300 text-right mb-3">
+                            <span class="text-[10px] font-bold text-emerald-700 tracking-widest block">BACAAN VOLTAN</span>
+                            <output id="lcdVoltage" class="font-mono-tech text-4xl font-extrabold text-emerald-800">0.00 V</output>
+                        </div>
+                        <button type="button" onclick="measureVoltage()" class="pastel-btn w-full py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                            <span>🔴⚫</span> Sentuh probe
+                        </button>
+                    </div>
+                    <p id="msgVoltage" role="status" class="mt-3 text-sm font-bold text-center min-h-[1.5rem]"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= LANGKAH 4: STRATEGI LITAR AWS ================= -->
+        <section id="step-4" class="pastel-card p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-emerald-800">Langkah 4: Strategi Litar AWS</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Laraskan kelajuan lurus, selekoh, dan sensitiviti brek untuk mengimbangi masa larian dengan risiko keluar trek.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applyPreset('selamat')" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 text-xs font-bold">🛡️ Selamat</button>
+                    <button type="button" onclick="applyPreset('seimbang')" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 text-xs font-bold">⚖️ Seimbang</button>
+                    <button type="button" onclick="applyPreset('agresif')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-rose-900 text-xs font-bold">🔥 Agresif</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- Sliders -->
+                <div class="md:col-span-7 space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                            <label for="sliderStraight">Throttle Lurus</label>
+                            <span id="valStraight" class="font-mono-tech text-sky-700">75%</span>
+                        </div>
+                        <input id="sliderStraight" type="range" min="40" max="100" value="75" oninput="updateStrategy()" class="w-full accent-sky-500 h-2 bg-sky-100 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                            <label for="sliderCorner">Throttle Selekoh</label>
+                            <span id="valCorner" class="font-mono-tech text-emerald-700">55%</span>
+                        </div>
+                        <input id="sliderCorner" type="range" min="25" max="95" value="55" oninput="updateStrategy()" class="w-full accent-emerald-500 h-2 bg-emerald-100 rounded-lg cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-800 mb-1">
+                            <label for="sliderBrake">Sensitiviti Brek (Cornering Grip)</label>
+                            <span id="valBrake" class="font-mono-tech text-sky-700">3 (Seimbang)</span>
+                        </div>
+                        <input id="sliderBrake" type="range" min="1" max="5" value="3" oninput="updateStrategy()" class="w-full accent-sky-500 h-2 bg-sky-100 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Ringkasan Telemetri Pastel -->
+                <div class="md:col-span-5 p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-3.5">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Pratonton Prestasi</div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                            <span>Anggaran Pecutan</span>
+                            <span id="estAccelText" class="font-mono-tech text-sky-800 font-bold">70%</span>
+                        </div>
+                        <div class="h-2.5 bg-white border border-sky-200 rounded-full overflow-hidden">
+                            <div id="estAccelBar" class="h-full bg-sky-400 transition-all duration-200" style="width: 70%;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                            <span>Risiko Keluar Trek</span>
+                            <span id="estRiskText" class="font-mono-tech text-emerald-800 font-bold">Rendah</span>
+                        </div>
+                        <div class="h-2.5 bg-white border border-emerald-200 rounded-full overflow-hidden">
+                            <div id="estRiskBar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 30%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= LANGKAH 5: TREK LUMBA 2D TERTUTUP ================= -->
+        <section id="step-5" class="pastel-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-sky-800">Langkah 5: Trek Lumba 2D Tertutup</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Uji larian pusingan lengkap, semak penalti keluar trek (+1.50s), dan catat masa terbaik kumpulan anda.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btnStart" onclick="startRace()"
+                        class="px-5 py-2.5 rounded-2xl bg-emerald-200 hover:bg-emerald-300 border-2 border-emerald-400 text-emerald-950 font-extrabold text-sm shadow-sm transition">
+                        🏁 Mula Larian
+                    </button>
+                    <button type="button" onclick="resetTrack()"
+                        class="pastel-btn px-4 py-2.5 rounded-2xl text-sm">
+                        ↺ Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- HUD Telemetri Cerah -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 block">Masa Pusingan</span>
+                    <span id="hudTime" class="font-mono-tech text-2xl font-extrabold text-sky-900">0.00 s</span>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Kelajuan</span>
+                    <span id="hudSpeed" class="font-mono-tech text-2xl font-extrabold text-emerald-900">0 cm/s</span>
+                </div>
+                <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-3">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">Penalti</span>
+                    <span id="hudPenalty" class="font-mono-tech text-2xl font-extrabold text-rose-900">0 (+0.0s)</span>
+                </div>
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Status Trek</span>
+                    <span id="hudSector" class="font-mono-tech text-2xl font-extrabold text-amber-900">Sedia</span>
+                </div>
+            </div>
+
+            <!-- Canvas Litar 2D Pastel -->
+            <div id="canvasWrap" class="relative w-full aspect-[16/9] min-h-[240px] max-h-[430px] rounded-3xl overflow-hidden border-4 border-emerald-300 bg-green-200 shadow-inner">
+                <canvas id="raceCanvas"></canvas>
+            </div>
+
+            <p id="msgRace" role="status" class="text-sm font-bold min-h-[1.5rem] text-slate-700"></p>
+
+            <!-- Papan Skor (localStorage) -->
+            <div class="pt-4 border-t-2 border-sky-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                        <span>🏆</span> Papan Skor Kelas (Top 10)
+                    </h3>
+                    <button type="button" onclick="clearLeaderboard()"
+                        class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-xs font-bold transition">
+                        Padam Rekod
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b-2 border-sky-100 text-sky-900">
+                                <th class="py-2 pr-3">#</th>
+                                <th class="py-2 pr-3">Kumpulan</th>
+                                <th class="py-2 pr-3">Bilik</th>
+                                <th class="py-2 pr-3">Voltan</th>
+                                <th class="py-2 pr-3">Penalti</th>
+                                <th class="py-2 font-mono-tech">Masa Bersih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody" class="divide-y divide-sky-100 text-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ================= STATE LOBI =================
+        let activeRoom = 'SOLO';
+
+        function hostRoom() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            activeRoom = code;
+            document.getElementById('inputRoom').value = code;
+            document.getElementById('lobbyStatus').textContent = `Host Bilik: ${code} • Sedia untuk peserta!`;
+            showToast(`Kod bilik dicipta: ${code}`, '🎉');
+        }
+
+        function joinRoom() {
+            const code = document.getElementById('inputRoom').value.trim().toUpperCase();
+            if (!code) {
+                showToast('Sila masukkan kod bilik dahulu.', '⚠️');
+                return;
+            }
+            activeRoom = code;
+            document.getElementById('lobbyStatus').textContent = `Menyertai Bilik: ${code}`;
+            showToast(`Berjaya menyertai bilik ${code}!`, '🤝');
+        }
+
+        function setSoloMode() {
+            activeRoom = 'SOLO';
+            document.getElementById('inputRoom').value = '';
+            document.getElementById('lobbyStatus').textContent = 'Mod Aktif: Main Solo (Lokal)';
+            showToast('Ditukar kepada Mod Main Solo.', '🚗');
+        }
+
+        // ================= UTILITIES =================
+        let toastTimer = null;
+        function showToast(msg, icon = '💡') {
+            const el = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMsg').textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function setMsg(id, text, ok = null) {
+            const el = document.getElementById(id);
+            el.textContent = text;
+            el.className = 'mt-3 text-sm font-bold min-h-[1.5rem] ' +
+                (ok === true ? 'text-emerald-700' : ok === false ? 'text-rose-700' : 'text-slate-700');
+        }
+
+        function updateProgress() {
+            const d1 = placed.size === 5;
+            const d2 = getCircuitDir() !== 0;
+            const d3 = voltageMeasured;
+            const d4 = true;
+            const d5 = hasFinishedLap;
+            const total = [d1, d2, d3, d4, d5].filter(Boolean).length;
+
+            document.getElementById('progressBar').style.width = `${total * 20}%`;
+            document.getElementById('progressText').textContent = `${total}/5`;
+            document.getElementById('pill-1').textContent = d1 ? '✅' : '○';
+            document.getElementById('pill-2').textContent = d2 ? '✅' : '○';
+            document.getElementById('pill-3').textContent = d3 ? '✅' : '○';
+        }
+
+        // ================= LANGKAH 1: BINA KERETA (PICK-AND-PLACE) =================
+        const PARTS = [
+            { id: 'motor', name: 'Motor DC', icon: '🔌', hint: '? putaran bermula', box: [62, 4, 34, 28] },
+            { id: 'gear', name: 'Gear', icon: '⚙️', hint: '? pindah putaran', box: [62, 36, 34, 28] },
+            { id: 'roda', name: 'Roda', icon: '⭕', hint: '? bergerak di lantai', box: [62, 68, 34, 28] },
+            { id: 'bat', name: 'Pemegang bateri', icon: '🔋', hint: '? sumber kuasa', box: [2, 22, 32, 54] },
+            { id: 'rx', name: 'Papan penerima', icon: '📡', hint: '? terima isyarat', box: [38, 22, 20, 54] }
+        ];
+        const placed = new Set();
+        let selectedPart = null;
+
+        function bindDragOrTap(el, onTap, onDrop) {
+            el.classList.add('drag-item');
+            let sx = 0, sy = 0, moved = false;
+            el.onpointerdown = e => {
+                sx = e.clientX;
+                sy = e.clientY;
+                moved = false;
+                el.setPointerCapture(e.pointerId);
+            };
+            el.onpointermove = e => {
+                if (!el.hasPointerCapture(e.pointerId)) return;
+                const dx = e.clientX - sx, dy = e.clientY - sy;
+                if (Math.hypot(dx, dy) > 8) moved = true;
+                if (moved) {
+                    el.style.position = 'relative';
+                    el.style.zIndex = '40';
+                    el.style.transform = `translate(${dx}px, ${dy}px)`;
+                }
+            };
+            el.onpointerup = e => {
+                el.style.transform = '';
+                el.style.zIndex = '';
+                if (!moved) return;
+                el.style.pointerEvents = 'none';
+                const target = document.elementFromPoint(e.clientX, e.clientY);
+                el.style.pointerEvents = '';
+                if (target) onDrop(target);
+            };
+            el.onclick = () => {
+                if (!moved) onTap();
+            };
+        }
+
+        function renderBuildSlots() {
+            const wrap = document.getElementById('chassisSlots');
+            wrap.innerHTML = '';
+            PARTS.forEach(p => {
+                const isDone = placed.has(p.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.slot = p.id;
+                btn.style.left = p.box[0] + '%';
+                btn.style.top = p.box[1] + '%';
+                btn.style.width = p.box[2] + '%';
+                btn.style.height = p.box[3] + '%';
+                btn.className = isDone ? 'slot full' : 'slot';
+                btn.innerHTML = isDone
+                    ? `<span class="text-base">✅</span><span>${p.name}</span>`
+                    : `<span>${p.hint}</span>`;
+                btn.onclick = () => tryPlacePart(selectedPart, p.id);
+                wrap.appendChild(btn);
+            });
+        }
+
+        function renderPartsPalette() {
+            const pal = document.getElementById('partsPalette');
+            pal.innerHTML = '';
+            const remaining = PARTS.filter(p => !placed.has(p.id));
+            if (remaining.length === 0) {
+                pal.innerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">✅ Semua 5 komponen telah dipasang!</span>`;
+                return;
+            }
+            remaining.forEach(p => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                const isSel = selectedPart === p.id;
+                b.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 ${isSel ? 'pastel-btn-selected' : 'pastel-btn'}`;
+                b.innerHTML = `<span>${p.icon}</span><span>${p.name}</span>`;
+                bindDragOrTap(
+                    b,
+                    () => { selectedPart = isSel ? null : p.id; renderPartsPalette(); },
+                    target => {
+                        const slot = target.closest('[data-slot]');
+                        if (slot) tryPlacePart(p.id, slot.dataset.slot);
+                    }
+                );
+                pal.appendChild(b);
+            });
+        }
+
+        function tryPlacePart(partId, slotId) {
+            if (!partId || placed.has(slotId)) return;
+            if (partId !== slotId) {
+                setMsg('msgBuild', 'Belum tepat. Sila semak hint pada slot kerangka kereta.', false);
+                return;
+            }
+            placed.add(partId);
+            selectedPart = null;
+            renderBuildSlots();
+            renderPartsPalette();
+            if (placed.size < 5) {
+                setMsg('msgBuild', `${placed.size}/5 komponen dipasang.`, true);
+            } else {
+                setMsg('msgBuild', 'Kereta siap dibina! Teruskan ke Langkah 2: Sambung Wayar.', true);
+            }
+            updateProgress();
+        }
+
+        function resetBuild() {
+            placed.clear();
+            selectedPart = null;
+            renderBuildSlots();
+            renderPartsPalette();
+            setMsg('msgBuild', '');
+            updateProgress();
+        }
+
+        // ================= LANGKAH 2: SAMBUNG WAYAR =================
+        const TERMINALS = [
+            'Bateri +', 'Bateri -', 'Papan VCC', 'Papan GND',
+            'Output M1', 'Output M2', 'Motor A', 'Motor B'
+        ];
+        let wires = [];
+        let firstTerm = null;
+
+        function isLinked(a, b) {
+            return wires.some(w => (w[0] === a && w[1] === b) || (w[0] === b && w[1] === a));
+        }
+
+        function getCircuitDir() {
+            if (!isLinked(0, 2) || !isLinked(1, 3)) return 0;
+            if (isLinked(4, 6) && isLinked(5, 7)) return 1;
+            if (isLinked(4, 7) && isLinked(5, 6)) return -1;
+            return 0;
+        }
+
+        function renderWires() {
+            const grid = document.getElementById('terminalsGrid');
+            grid.innerHTML = '';
+            TERMINALS.forEach((label, idx) => {
+                const used = wires.some(w => w[0] === idx || w[1] === idx);
+                const active = firstTerm === idx;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.disabled = used;
+                b.className = used
+                    ? 'px-3 py-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-700 text-xs font-bold opacity-60 cursor-not-allowed'
+                    : active
+                        ? 'px-3 py-2.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold ring-2 ring-amber-200'
+                        : 'pastel-btn px-3 py-2.5 rounded-xl text-xs';
+                b.textContent = label;
+                b.onclick = () => {
+                    if (firstTerm === null) firstTerm = idx;
+                    else if (firstTerm === idx) firstTerm = null;
+                    else {
+                        wires.push([firstTerm, idx]);
+                        firstTerm = null;
+                    }
+                    renderWires();
+                    updateProgress();
+                };
+                grid.appendChild(b);
+            });
+
+            const list = document.getElementById('wiresList');
+            if (wires.length === 0) {
+                list.innerHTML = `<span class="text-slate-500">Tiada wayar disambung lagi.</span>`;
+            } else {
+                list.innerHTML = wires.map(w =>
+                    `<span class="px-2.5 py-1 rounded-lg bg-white border border-sky-300 text-sky-900 font-bold">${TERMINALS[w[0]]} ↔ ${TERMINALS[w[1]]}</span>`
+                ).join('');
+            }
+
+            const dir = getCircuitDir();
+            if (wires.length < 4) {
+                setMsg('msgWire', `${wires.length}/4 wayar disambung.`, null);
+            } else if (dir === 0) {
+                setMsg('msgWire', 'Sambungan belum betul! Semak Bateri+ ke VCC, Bateri- ke GND, dan Output M1/M2 ke Motor A/B.', false);
+            } else if (dir === -1) {
+                setMsg('msgWire', 'AMARAN: Wayar motor terbalik (M1↔B, M2↔A)! Kereta akan bergerak undur.', false);
+            } else {
+                setMsg('msgWire', 'Litar lengkap & arah putaran motor BETUL!', true);
+            }
+        }
+
+        function clearWires() {
+            wires = [];
+            firstTerm = null;
+            renderWires();
+            updateProgress();
+        }
+
+        // ================= LANGKAH 3: UKUR VOLTAN BATERI =================
+        const BATTERIES = [
+            { name: 'Bateri A', v: 2.20, desc: 'Voltan sederhana — seimbang & stabil.' },
+            { name: 'Bateri B', v: 3.00, desc: 'Voltan tinggi — laju tetapi berisiko di selekoh.' },
+            { name: 'Bateri C', v: 1.20, desc: 'Voltan rendah — perlahan tetapi paling selamat.' }
+        ];
+        let selectedBat = 0;
+        let voltageMeasured = false;
+
+        function selectBattery(idx) {
+            selectedBat = idx;
+            voltageMeasured = false;
+            document.getElementById('lcdVoltage').textContent = '0.00 V';
+            setMsg('msgVoltage', '');
+            BATTERIES.forEach((_, i) => {
+                const el = document.getElementById(`bat-card-${i}`);
+                el.className = `w-full text-left p-3.5 rounded-2xl border-2 transition flex items-center justify-between gap-3 ${
+                    i === idx ? 'bg-sky-50 border-sky-400' : 'bg-white border-sky-200 hover:bg-sky-50'
+                }`;
+            });
+            updateStrategy();
+            updateProgress();
+        }
+
+        function measureVoltage() {
+            const b = BATTERIES[selectedBat];
+            voltageMeasured = true;
+            document.getElementById('lcdVoltage').textContent = b.v.toFixed(2) + ' V';
+            setMsg('msgVoltage', `${b.name}: ${b.desc}`, b.v >= 2.0 ? true : null);
+            updateProgress();
+        }
+
+        // ================= LANGKAH 4: STRATEGI LITAR AWS =================
+        function applyPreset(mode) {
+            const st = document.getElementById('sliderStraight');
+            const co = document.getElementById('sliderCorner');
+            const br = document.getElementById('sliderBrake');
+            if (mode === 'selamat') { st.value = 60; co.value = 35; br.value = 5; }
+            else if (mode === 'seimbang') { st.value = 78; co.value = 55; br.value = 3; }
+            else { st.value = 100; co.value = 88; br.value = 1; }
+            updateStrategy();
+        }
+
+        function updateStrategy() {
+            const st = +document.getElementById('sliderStraight').value;
+            const co = +document.getElementById('sliderCorner').value;
+            const br = +document.getElementById('sliderBrake').value;
+            const labels = ['', '1 (Agresif)', '2 (Laju)', '3 (Seimbang)', '4 (Mantap)', '5 (Stabil)'];
+
+            document.getElementById('valStraight').textContent = st + '%';
+            document.getElementById('valCorner').textContent = co + '%';
+            document.getElementById('valBrake').textContent = labels[br];
+
+            const v = BATTERIES[selectedBat].v;
+            const accel = Math.min(100, Math.round(st * 0.7 + v * 10));
+            const gripLimit = 38 + br * 10 - (v === 3.0 ? 8 : v === 1.2 ? -6 : 0);
+            const risk = Math.max(5, Math.min(100, Math.round(((co - gripLimit + 25) / 55) * 100)));
+
+            document.getElementById('estAccelText').textContent = accel + '%';
+            document.getElementById('estAccelBar').style.width = accel + '%';
+
+            const rBar = document.getElementById('estRiskBar');
+            const rTxt = document.getElementById('estRiskText');
+            rBar.style.width = risk + '%';
+            if (risk < 35) {
+                rBar.className = 'h-full bg-emerald-400 transition-all duration-200';
+                rTxt.className = 'font-mono-tech text-emerald-800 font-bold';
+                rTxt.textContent = 'Rendah';
+            } else if (risk < 70) {
+                rBar.className = 'h-full bg-amber-400 transition-all duration-200';
+                rTxt.className = 'font-mono-tech text-amber-800 font-bold';
+                rTxt.textContent = 'Sederhana';
+            } else {
+                rBar.className = 'h-full bg-rose-400 transition-all duration-200';
+                rTxt.className = 'font-mono-tech text-rose-800 font-bold';
+                rTxt.textContent = 'Tinggi';
+            }
+        }
+
+        // ================= LANGKAH 5: TREK LUMBA 2D (CANVAS) =================
+        const canvas = document.getElementById('raceCanvas');
+        const ctx = canvas.getContext('2d');
+        const TRACK_POINTS = 240;
+        let trackPath = [];
+        let racing = false;
+        let rafId = null;
+        let carProgress = 0;
+        let raceTime = 0;
+        let penaltyCount = 0;
+        let offTrackCooldown = 0;
+        let lastTs = 0;
+        let hasFinishedLap = false;
+        let leaderboard = [];
+
+        try {
+            leaderboard = JSON.parse(localStorage.getItem('rbt6_pastel_board')) || [];
+        } catch (e) {}
+
+        function buildTrack() {
+            trackPath = [];
+            for (let i = 0; i < TRACK_POINTS; i++) {
+                const t = (i / TRACK_POINTS) * Math.PI * 2;
+                const x = 0.5 + 0.36 * Math.cos(t) + 0.03 * Math.sin(3 * t);
+                const y = 0.5 + 0.31 * Math.sin(t) - 0.03 * Math.cos(2 * t);
+                const isCorner = Math.abs(Math.cos(t)) > 0.68;
+                trackPath.push({ x, y, isCorner });
+            }
+        }
+        buildTrack();
+
+        function resizeCanvas() {
+            const wrap = document.getElementById('canvasWrap');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = wrap.clientWidth * dpr;
+            canvas.height = wrap.clientHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawScene(0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function sampleTrack(progress) {
+            const p = ((progress % 1) + 1) % 1;
+            const exact = p * TRACK_POINTS;
+            const i0 = Math.floor(exact) % TRACK_POINTS;
+            const i1 = (i0 + 1) % TRACK_POINTS;
+            const frac = exact - Math.floor(exact);
+            const p0 = trackPath[i0];
+            const p1 = trackPath[i1];
+            const x = p0.x + (p1.x - p0.x) * frac;
+            const y = p0.y + (p1.y - p0.y) * frac;
+            const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            return { x, y, angle, isCorner: p0.isCorner };
+        }
+
+        function drawScene(ghostProgress) {
+            const wrap = document.getElementById('canvasWrap');
+            const w = wrap.clientWidth;
+            const h = wrap.clientHeight;
+            if (!w || !h) return;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Pastel green striped grass background
+            const stripeW = 28;
+            for (let x = 0; x < w + stripeW; x += stripeW) {
+                ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? '#bbf7d0' : '#a7f3d0';
+                ctx.fillRect(x, 0, stripeW, h);
+            }
+
+            // Build scaled track path
+            const roadW = Math.min(w, h) * 0.16;
+            const trace = () => {
+                ctx.beginPath();
+                trackPath.forEach((pt, idx) => {
+                    const px = pt.x * w;
+                    const py = pt.y * h;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+            };
+
+            // Outer pastel pink/white curbing
+            trace();
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#fda4af';
+            ctx.lineWidth = roadW + 14;
+            ctx.stroke();
+
+            trace();
+            ctx.setLineDash([12, 12]);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = roadW + 12;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Main pastel slate asphalt road
+            trace();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = roadW;
+            ctx.stroke();
+
+            // Center dashed white line
+            trace();
+            ctx.setLineDash([14, 14]);
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Start / Finish checkered line at progress = 0
+            const s0 = sampleTrack(0);
+            ctx.save();
+            ctx.translate(s0.x * w, s0.y * h);
+            ctx.rotate(s0.angle + Math.PI / 2);
+            const squares = 8;
+            const sqW = roadW / squares;
+            const sqH = 7;
+            for (let r = 0; r < 2; r++) {
+                for (let c = 0; c < squares; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#0f172a' : '#ffffff';
+                    ctx.fillRect(-roadW / 2 + c * sqW, -sqH + r * sqH, sqW, sqH);
+                }
+            }
+            ctx.restore();
+
+            // Draw ghost marker if racing
+            if (racing && ghostProgress > 0) {
+                const gp = sampleTrack((ghostProgress * 0.095) % 1);
+                drawCar(gp.x * w, gp.y * h, gp.angle, '#22d3ee', true);
+            }
+
+            // Draw player car
+            const cp = sampleTrack(carProgress);
+            drawCar(cp.x * w, cp.y * h, cp.angle, offTrackCooldown > 0 ? '#ef4444' : '#0284c7', false);
+        }
+
+        function drawCar(x, y, angle, color, isGhost) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = isGhost ? 0.55 : 1;
+
+            // Soft drop shadow beneath the car
+            if (!isGhost) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(-1, 3, 20, 11, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4 rubber black tires protruding slightly from body
+            ctx.fillStyle = '#0f172a';
+            const wheels = [
+                { x: -13, y: -12, w: 9, h: 4.5 }, // rear left
+                { x: -13, y: 7.5, w: 9, h: 4.5 }, // rear right
+                { x: 5, y: -11.5, w: 9, h: 4.2 }, // front left
+                { x: 5, y: 7.3, w: 9, h: 4.2 }    // front right
+            ];
+            wheels.forEach(wh => {
+                ctx.beginPath();
+                ctx.roundRect(wh.x, wh.y, wh.w, wh.h, 1.5);
+                ctx.fill();
+            });
+
+            // Aerodynamic car body (tapered front nose)
+            const bodyColor = isGhost ? '#22d3ee' : (color === '#ef4444' ? '#ef4444' : '#0284c7');
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = isGhost ? '#cffafe' : '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-17, -7.5);
+            ctx.lineTo(-17, 7.5);
+            ctx.quadraticCurveTo(-2, 10, 11, 7.5);
+            ctx.quadraticCurveTo(20, 4.5, 20, 0);
+            ctx.quadraticCurveTo(20, -4.5, 11, -7.5);
+            ctx.quadraticCurveTo(-2, -10, -17, -7.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Center white racing stripe
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fillRect(-16.5, -2, 35, 4);
+
+            // Front windshield (tinted soft dark blue / light blue)
+            ctx.fillStyle = isGhost ? '#a5f3fc' : '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(2, -6);
+            ctx.lineTo(9, -4.8);
+            ctx.quadraticCurveTo(11, 0, 9, 4.8);
+            ctx.lineTo(2, 6);
+            ctx.quadraticCurveTo(3.5, 0, 2, -6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rear windshield
+            ctx.fillStyle = isGhost ? '#a5f3fc' : '#334155';
+            ctx.beginPath();
+            ctx.moveTo(-9, -5.2);
+            ctx.lineTo(-4, -5.5);
+            ctx.lineTo(-4, 5.5);
+            ctx.lineTo(-9, 5.2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sporty rear spoiler (wing)
+            ctx.fillStyle = isGhost ? '#0891b2' : '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(-19, -9.5, 4.5, 19, 1.5);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            // 2 bright yellow headlights indicating forward direction
+            if (!isGhost) {
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.ellipse(17.5, -4.5, 2.2, 1.5, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(17.5, 4.5, 2.2, 1.5, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Subtle headlight beam glow
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+                ctx.beginPath();
+                ctx.moveTo(19, -5.5);
+                ctx.lineTo(27, -8.5);
+                ctx.lineTo(27, 8.5);
+                ctx.lineTo(19, 5.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function startRace() {
+            if (racing) return;
+            if (placed.size < 5) {
+                showToast('Siapkan Langkah 1 (bina 5 komponen) dahulu!', '🔧');
+                return setMsg('msgRace', 'Siapkan binaan kereta di Langkah 1 dahulu.', false);
+            }
+            const dir = getCircuitDir();
+            if (dir === 0) {
+                showToast('Semak sambungan wayar di Langkah 2!', '⚡');
+                return setMsg('msgRace', 'Litar belum lengkap. Semak sambungan wayar di Langkah 2.', false);
+            }
+            if (!voltageMeasured) {
+                showToast('Ukur voltan bateri di Langkah 3 dahulu!', '🔋');
+                return setMsg('msgRace', 'Tekan "Sentuh probe" pada multimeter di Langkah 3 dahulu.', false);
+            }
+            if (dir === -1) {
+                document.getElementById('canvasWrap').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('canvasWrap').classList.remove('animate-shake'), 380);
+                setMsg('msgRace', 'Kereta bergerak undur kerana wayar motor terbalik! Betulkan di Langkah 2.', false);
+                carProgress = -0.04;
+                drawScene(0);
+                return;
+            }
+
+            racing = true;
+            carProgress = 0;
+            raceTime = 0;
+            penaltyCount = 0;
+            offTrackCooldown = 0;
+            lastTs = performance.now();
+            document.getElementById('hudSector').textContent = 'Lumba';
+            setMsg('msgRace', 'Kereta sedang berlumba...', null);
+            rafId = requestAnimationFrame(raceLoop);
+        }
+
+        function raceLoop(now) {
+            if (!racing) return;
+            const dt = Math.min(0.05, (now - lastTs) / 1000);
+            lastTs = now;
+            raceTime += dt;
+
+            const v = BATTERIES[selectedBat].v;
+            const st = +document.getElementById('sliderStraight').value;
+            const co = +document.getElementById('sliderCorner').value;
+            const br = +document.getElementById('sliderBrake').value;
+
+            const pt = sampleTrack(carProgress);
+            const active = pt.isCorner ? co : st;
+            const vFactor = v / 2.2;
+            const gripLimit = 38 + br * 10 - (v === 3.0 ? 8 : v === 1.2 ? -6 : 0);
+
+            if (pt.isCorner && co > gripLimit && offTrackCooldown <= 0) {
+                if (Math.random() < dt * 1.9) {
+                    penaltyCount++;
+                    offTrackCooldown = 0.65;
+                    document.getElementById('canvasWrap').classList.add('animate-shake');
+                    setTimeout(() => document.getElementById('canvasWrap').classList.remove('animate-shake'), 300);
+                    showToast('+1.50s Penalti Keluar Trek!', '⚠️');
+                }
+            }
+            if (offTrackCooldown > 0) offTrackCooldown -= dt;
+
+            const speed = (active / 100) * vFactor * 0.165 * (offTrackCooldown > 0 ? 0.5 : 1);
+            carProgress += speed * dt;
+
+            const netTime = raceTime + penaltyCount * 1.5;
+            document.getElementById('hudTime').textContent = netTime.toFixed(2) + ' s';
+            document.getElementById('hudSpeed').textContent = Math.round(speed * 900) + ' cm/s';
+            document.getElementById('hudPenalty').textContent = `${penaltyCount} (+${(penaltyCount * 1.5).toFixed(1)}s)`;
+
+            if (carProgress >= 1) {
+                finishRace(netTime);
+                return;
+            }
+            drawScene(raceTime);
+            rafId = requestAnimationFrame(raceLoop);
+        }
+
+        function finishRace(netTime) {
+            racing = false;
+            hasFinishedLap = true;
+            carProgress = 0;
+            document.getElementById('hudSector').textContent = 'Tamat';
+            drawScene(0);
+
+            const team = document.getElementById('inputTeam').value.trim() || 'Tanpa Nama';
+            const volt = BATTERIES[selectedBat].v.toFixed(2) + ' V';
+            leaderboard.push({ team, room: activeRoom, volt, penalty: penaltyCount, time: netTime });
+            leaderboard.sort((a, b) => a.time - b.time);
+            leaderboard = leaderboard.slice(0, 10);
+            try { localStorage.setItem('rbt6_pastel_board', JSON.stringify(leaderboard)); } catch (e) {}
+
+            renderLeaderboard();
+            updateProgress();
+            setMsg('msgRace', `Tahniah! Masa Bersih: ${netTime.toFixed(2)} saat (${penaltyCount} penalti).`, true);
+        }
+
+        function resetTrack() {
+            racing = false;
+            cancelAnimationFrame(rafId);
+            carProgress = 0;
+            raceTime = 0;
+            penaltyCount = 0;
+            offTrackCooldown = 0;
+            document.getElementById('hudTime').textContent = '0.00 s';
+            document.getElementById('hudSpeed').textContent = '0 cm/s';
+            document.getElementById('hudPenalty').textContent = '0 (+0.0s)';
+            document.getElementById('hudSector').textContent = 'Sedia';
+            setMsg('msgRace', '');
+            drawScene(0);
+        }
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboardBody');
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500 text-xs">Belum ada rekod larian lagi.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = leaderboard.map((r, i) => `
+                <tr class="${i === 0 ? 'bg-amber-50 font-bold' : ''}">
+                    <td class="py-2 pr-3">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td>
+                    <td class="py-2 pr-3">${r.team}</td>
+                    <td class="py-2 pr-3 font-mono-tech text-xs text-sky-700">${r.room}</td>
+                    <td class="py-2 pr-3 font-mono-tech">${r.volt}</td>
+                    <td class="py-2 pr-3">${r.penalty}</td>
+                    <td class="py-2 font-mono-tech font-bold text-emerald-700">${Number(r.time).toFixed(2)} s</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearLeaderboard() {
+            leaderboard = [];
+            try { localStorage.removeItem('rbt6_pastel_board'); } catch (e) {}
+            renderLeaderboard();
+            showToast('Rekod papan skor dipadam.', '🗑️');
+        }
+
+        // ================= INIT =================
+        window.onload = () => {
+            renderBuildSlots();
+            renderPartsPalette();
+            renderWires();
+            selectBattery(0);
+            updateStrategy();
+            renderLeaderboard();
+            updateProgress();
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
