@@ -795,23 +795,22 @@
         } catch (e) {}
 
         function buildTrack() {
-            // Titik kawalan bentuk litar AWS DeepRacer (re:Invent style)
+            // Titik kawalan bentuk litar AWS Championship Cup 2019
             const ctrl = [
-                { x: 0.24, y: 0.78 }, // Mula / lurus bawah kiri
-                { x: 0.52, y: 0.78 }, // Lurus bawah tengah
-                { x: 0.78, y: 0.78 }, // Lurus bawah kanan
-                { x: 0.87, y: 0.72 }, // Masuk hairpin kanan
-                { x: 0.87, y: 0.58 }, // Puncak hairpin kanan
-                { x: 0.78, y: 0.50 }, // Keluar hairpin kanan
-                { x: 0.62, y: 0.49 }, // Lurus kecil tengah
-                { x: 0.50, y: 0.46 }, // Mula selekoh S ke atas
-                { x: 0.44, y: 0.36 }, // Tengah naik
-                { x: 0.38, y: 0.23 }, // Masuk selekoh atas kiri
-                { x: 0.26, y: 0.19 }, // Lurus pendek atas
-                { x: 0.15, y: 0.24 }, // Selekoh tajam atas kiri
-                { x: 0.13, y: 0.42 }, // Turun sisi kiri
-                { x: 0.16, y: 0.62 }, // Hampir selekoh bawah kiri
-                { x: 0.18, y: 0.74 }  // Masuk semula lurus bawah
+                { x: 0.25, y: 0.72 }, // Lurus pendek bawah kiri
+                { x: 0.37, y: 0.74 }, // Mula lengkung keluar bawah
+                { x: 0.45, y: 0.85 }, // Masuk selekoh bawah
+                { x: 0.60, y: 0.87 }, // Puncak selekoh bawah
+                { x: 0.74, y: 0.76 }, // Naik ke kanan bawah
+                { x: 0.84, y: 0.56 }, // Lurus condong kanan
+                { x: 0.88, y: 0.34 }, // Selekoh besar kanan atas
+                { x: 0.78, y: 0.18 }, // Puncak atas kanan
+                { x: 0.61, y: 0.19 }, // Turun ke lengkung tengah
+                { x: 0.51, y: 0.33 }, // Selekoh dalaman (infield bend)
+                { x: 0.39, y: 0.39 }, // Puncak selekoh dalaman
+                { x: 0.23, y: 0.36 }, // Masuk selekoh kiri atas
+                { x: 0.13, y: 0.48 }, // Sisi kiri
+                { x: 0.15, y: 0.66 }  // Keluar selekoh kiri bawah
             ];
 
             // Interpolasi Catmull-Rom supaya litar licin dan sekata
